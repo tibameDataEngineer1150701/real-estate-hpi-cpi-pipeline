@@ -25,7 +25,7 @@ services:
           # 將 docker container 的 volumes 跟外部 volumes 做連結, 
           # 讓資料不會因為, container close or update, 而遺失
       networks:
-          - my_real-estate_swarm_network
+          - my_real_estate_mysql_network
 
   phpmyadmin:
       # 升級到 5.2, 支援 amd64 / arm64 (Mac M1/M2 適用)
@@ -40,10 +40,10 @@ services:
       depends_on:
         - mysql
       networks:
-          - my_real-estate_swarm_network
+          - my_real_estate_mysql_network
      
 networks:
-  my_real-estate_swarm_network:
+  my_real_estate_mysql_network:
     # 加入已經存在的網路
     external: true
 
