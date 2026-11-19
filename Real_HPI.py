@@ -3,7 +3,7 @@
 
 # HPI：名目房價指數（Nominal House Price Index）
 # CPI：消費者物價指數（Consumer Price Index）
-# Real HPI：以 CPI 調整通膨後的實質房價指數
+# Real HPI：以 CPI 調整通膨後(扣除 CPI 影響後)的實質房價指數
 #
 # 用途：
 # 1. 排除一般物價上漲因素，觀察房價實質變化。
