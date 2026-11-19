@@ -50,6 +50,52 @@ def create_db_engine():
         pool_recycle=3600,
     )
 
+def upsert_cpi(engine, df: pd.DataFrame):
+    """CPI 資料匯入 MySQL, mydb沒有該筆資料: INSERT 新增, 已存在相同主鍵/唯一鍵: UPDATE 更新"""
+
+    sql = text("""
+        INSERT INTO cpi
+            (period, cpi_index)
+        VALUES
+            (:period, :cpi_index)
+        AS new
+        ON DUPLICATE KEY UPDATE
+            cpi_index = new.cpi_index""")
+
+    records = (
+        df.astype(object)
+        .where(pd.notna(df), None)
+        .to_dict(orient="records"))
+
+    with engine.begin() as conn:
+        conn.execute(sql, records)
+
+    logger.success(f"cpi UPSERT 完成，共處理 {len(records)} rows")
+
+def upsert_hpi(engine, df: pd.DataFrame):
+    """HPI 資料匯入 MySQL, mydb沒有該筆資料: INSERT 新增, 已存在相同主鍵/唯一鍵: UPDATE 更新"""
+
+    sql = text("""
+        INSERT INTO housing_price_index
+            (period, region, housing_price_index)
+        VALUES
+            (:period, :region, :housing_price_index)
+        AS new
+        ON DUPLICATE KEY UPDATE
+            housing_price_index = new.housing_price_index""")
+
+    # 將 DataFrame 轉成 SQLAlchemy 可執行的資料格式
+    records = (
+        df.astype(object)
+        .where(pd.notna(df), None)
+        .to_dict(orient="records"))
+
+    # 使用 transaction，確保整批資料一起提交
+    with engine.begin() as conn:
+        conn.execute(sql, records)
+
+    logger.success(f"housing_price_index UPSERT 完成，共處理 {len(records)} rows")
+
 
 def upload_csv(engine, table_name: str, file_path: Path):
     """讀取 CSV 並匯入指定的 MySQL 資料表。"""
@@ -57,6 +103,19 @@ def upload_csv(engine, table_name: str, file_path: Path):
         raise FileNotFoundError(f"找不到資料檔案：{file_path}")
 
     df = pd.read_csv(file_path)
+
+    # 確認 Python 讀取的欄位名稱與值皆正確
+    logger.info(f"CSV columns: {df.columns.tolist()}")
+
+    # 僅住宅交易資料才檢查 transaction_type
+    if table_name == "housing_txn_qtr":
+        logger.info(
+            f"transaction_type values:\n"
+            f"{df['transaction_type'].value_counts(dropna=False)}")
+
+        logger.info(
+            f"transaction_type sample:\n"
+            f"{df[['period', 'municipality', 'transaction_type']].head(10)}")
 
     if df.empty:
         raise ValueError(f"資料檔案沒有資料：{file_path}")
@@ -69,7 +128,27 @@ def upload_csv(engine, table_name: str, file_path: Path):
         f"{len(df)} rows，{len(df.columns)} columns"
     )
 
+    if table_name == "housing_txn_qtr":
+        logger.info(
+            f"準備寫入 MySQL 的 transaction_type：\n"
+            f"{df['transaction_type'].value_counts(dropna=False)}"
+        )
+
+        logger.info(
+            f"transaction_type NULL 數量："
+            f"{df['transaction_type'].isna().sum()}"
+        )
+
     # 注意：append 把 CSV 資料新增到資料表，不主動覆蓋整張表、不自動判斷哪些資料已存在
+    # CPI, HPI 使用 UPSERT，避免重複季度資料造成唯一索引衝突
+    if table_name == "cpi":
+        upsert_cpi(engine, df)
+        return
+    if table_name == "housing_price_index":
+        upsert_hpi(engine, df)
+        return
+
+    # 其他資料表維持 append，不會影響 housing_txn_qtr 的原本匯入方式
     df.to_sql(
         name=table_name,
         con=engine,
