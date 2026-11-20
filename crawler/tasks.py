@@ -26,7 +26,7 @@ def health_check():
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
     }
 
-    logger.info(f"Celery health check: {result}")
+    logger.info("Celery health check: %s", result)
 
     return result
 
@@ -35,7 +35,7 @@ def health_check():
 def echo(message: str):
     """測試 Celery 任務的參數傳遞與回傳值。"""
 
-    logger.info(f"Received message: {message}")
+    logger.info("Received message: %s", message)
 
     return {
         "status": "success",
