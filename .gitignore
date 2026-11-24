@@ -24,3 +24,22 @@ __pycache__/
 /crawler/raw/
 /crawler/processed/
 /crawler/extracted/
+
+
+# Python testing and coverage
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# OS generated files
+.DS_Store
+Thumbs.db

@@ -22,12 +22,12 @@ local.ini
 .pytest_cache/
 
 # Generated data
-/raw/
-/processed/
-/extracted/
-/crawler/raw/
-/crawler/processed/
-/crawler/extracted/
+**/raw/
+**/processed/
+**/extracted/
+**/crawler/raw/
+**/crawler/processed/
+**/crawler/extracted/
 
 # Local database and temporary files
 *.sqlite
